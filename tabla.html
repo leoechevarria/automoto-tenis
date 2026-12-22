@@ -14,7 +14,7 @@
 <link rel="preload" href="assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=20261109145600">
+<link rel="stylesheet" href="site.css?v=20261222154439">
 <style>
 .rank-wrap { padding: var(--space-lg) 0 var(--space-3xl); }
 .vista:empty { display: none; }
@@ -162,7 +162,7 @@ dialog.res[open] { animation: dlg 320ms var(--ease-out); }
   </div>
 </footer>
 <!-- /layout:footer -->
-<script src="liga.js?v=20261109145600"></script>
+<script src="liga.js?v=20261222154439"></script>
 <script>
   const navEl = document.getElementById('nav');
   const subtitleEl = document.getElementById('subtitle');
@@ -245,19 +245,16 @@ dialog.res[open] { animation: dlg 320ms var(--ease-out); }
       contentEl.innerHTML = `<div class="state">Todavía no hay jugadores inscriptos en ${escapeHtml(label(key))}.</div>`;
       return;
     }
-    let hayCambios = false;
     const tablas = (general ? [['', rows]] : zonas).map(([zona, list]) => {
       list = sortRows(list, d);
-      const semana = model && !legacy ? semanaTabla(model, temporadaSel, key, list) : null;
-      if (semana && [...semana.values()].some(c => c.dPts || c.dPos)) hayCambios = true;
-      return tableHtml(list, key, cfg, semana, zona, master, general && conZonas);
+      const ultimos = model && !legacy ? ultimoResultado(model, temporadaSel, key) : null;
+      return tableHtml(list, key, cfg, ultimos, zona, master, general && conZonas);
     });
     if (master) legendEl.insertAdjacentHTML('beforeend', `<div class="legend-item"><span class="legend-swatch ascend"></span> Los ${master} primeros de cada zona van al Master</div>`);
-    if (hayCambios) { const lu = lunesDeEstaSemana(); legendEl.insertAdjacentHTML('afterbegin', `<div class="legend-item">Cambios desde el lunes ${lu.getDate()}/${lu.getMonth() + 1}</div>`); }
     contentEl.innerHTML = tablas.join('');
   }
 
-  function tableHtml(rows, key, cfg, semana, zona, master, conZona) {
+  function tableHtml(rows, key, cfg, ultimos, zona, master, conZona) {
     const total = rows.length;
     const bottomStart = total - cfg.down + 1;
     let html = `${zona ? `<h2 class="zona">Zona ${escapeHtml(zona)}</h2>` : ''}
@@ -277,7 +274,7 @@ dialog.res[open] { animation: dlg 320ms var(--ease-out); }
         <tbody>`;
     rows.forEach((r, i) => {
       const rank = i + 1;
-      const c = semana ? semana.get(r.jugador) : null;
+      const ultimo = ultimos && ultimos.get(r.jugador);
       const winRate = r.pj > 0 ? Math.round((r.pg / r.pj) * 100) : 0;
       const isAscend = cfg.up > 0 && cfg.above && rank <= cfg.up;
       const isAscendPromo = cfg.promoUp > 0 && cfg.above && rank > cfg.up && rank <= cfg.up + cfg.promoUp;
@@ -290,8 +287,8 @@ dialog.res[open] { animation: dlg 320ms var(--ease-out); }
       else if (isAscendPromo || isDescendPromo) { rowClass = 'promo'; tag = '<span class="tag promo">Promoción</span>'; }
       html += `
         <tr class="rank-${rank} ${rowClass}">
-          <td class="pos"><span class="pos-badge">${rank}</span>${c && c.dPos ? `<span class="mv ${c.dPos > 0 ? 'up' : 'dn'}">${c.dPos > 0 ? '▲' : '▼'}${Math.abs(c.dPos)}</span>` : ''}</td>
-          <td><div class="player">${escapeHtml(r.jugador)}</div>${conZona && r.zona ? `<div class="vs-sem">Zona ${escapeHtml(r.zona)}</div>` : ''}${r.extra ? `<div class="vs-sem">(+${r.extra} por el Apertura)</div>` : ''}${c && c.ultimo ? `<div class="vs-sem">(${escapeHtml(c.ultimo)})</div>` : ''}${tag}</td>
+          <td class="pos"><span class="pos-badge">${rank}</span></td>
+          <td><div class="player">${escapeHtml(r.jugador)}</div>${conZona && r.zona ? `<div class="vs-sem">Zona ${escapeHtml(r.zona)}</div>` : ''}${ultimo ? `<div class="vs-sem">(${escapeHtml(ultimo)})</div>` : ''}${tag}</td>
           <td class="num">${r.pj}</td>
           <td class="num">${r.pg}</td>
           <td class="num">${r.pp}</td>
@@ -300,7 +297,7 @@ dialog.res[open] { animation: dlg 320ms var(--ease-out); }
             <div class="gp-ratio">${r.pg}/${r.pp} <span class="gp-pct">${winRate}%</span></div>
             <div class="win-rate-bar"><div class="win-rate-fill" style="width:${winRate}%"></div></div>
           </td>
-          <td class="num pts">${c && c.dPts ? `<span class="dl ${c.dPts > 0 ? 'up' : 'dn'}">${c.dPts > 0 ? '+' : '−'}${Math.abs(c.dPts)}</span>` : ''}${r.pts}</td>
+          <td class="num pts">${r.pts}</td>
         </tr>`;
     });
     return html + '</tbody></table>';
@@ -447,6 +444,6 @@ dialog.res[open] { animation: dlg 320ms var(--ease-out); }
     dlg.close();
   });
 </script>
-<script src="site.js?v=20261109145600"></script>
+<script src="site.js?v=20261222154439"></script>
 </body>
 </html>

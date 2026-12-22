@@ -293,25 +293,9 @@
     el.querySelector('select').addEventListener('change', e => { elegirTemporada(e.target.value, m); onChange(e.target.value); });
   }
 
-  /* ---- Cambios de la semana en la tabla de la liga (mismas reglas que el rating) ----
-     Puntos y puestos netos desde el lunes a las 0 h; lista de partidos de la semana y último resultado por jugador. */
-  function semanaTabla(m, temporada, key, rows, lunes = lunesDeEstaSemana()) {
-    if (!rows.length || rows.every(r => r.puesto)) return null;       // temporada cerrada: orden oficial fijo
+  /* ---- Último resultado de cada jugador en la tabla de la liga, con los puntos que sumó en ese partido ---- */
+  function ultimoResultado(m, temporada, key) {
     const pts = m.ptsDe(temporada);
-    const cambio = new Map(rows.map(r => [r.jugador, { pts: 0, pg: 0, pp: 0, np: 0, partidos: [] }]));
-    for (const r of m.partidos) {
-      if (r[0] !== temporada || m.keyOf(r[1], r[2]) !== key || (r[3] || 'Liga') !== 'Liga' || /^s/i.test(r[13] || '')) continue;
-      const fecha = parseFecha(r[7]) || parseFecha(r[6]);
-      if (!fecha || fecha < lunes) continue;
-      const a = r[8], b = r[9], gan = ganadorDe(r), wo = /^s/i.test(r[12] || '');
-      if (!gan && !wo) continue;                                          // pendiente
-      for (const [yo, rival] of [[a, b], [b, a]]) {
-        const c = cambio.get(yo); if (!c) continue;
-        if (gan === yo) { c.pts += pts.g; c.pg++; c.partidos.push(wo ? `ganó por W.O. a ${rival}` : `venció a ${rival}`); }
-        else if (wo) { c.pts += pts.np; c.np++; c.partidos.push(gan ? `no se presentó ante ${rival}` : `no se presentaron`); }
-        else { c.pts += pts.p; c.pp++; c.partidos.push(`perdió con ${rival}`); }
-      }
-    }
     // Último resultado de cada jugador en la temporada, sin depender de fechas: la fecha (ronda) más alta con resultado.
     const ultimo = new Map();
     m.partidos.forEach((r, idx) => {
@@ -322,13 +306,10 @@
       for (const [yo, rival] of [[a, b], [b, a]]) {
         const prev = ultimo.get(yo);
         if (prev && prev.orden > orden) continue;
+        const suma = gan === yo ? pts.g : wo ? pts.np : pts.p;
         const txt = gan === yo ? (wo ? `ganó por W.O. a ${rival}` : `venció a ${rival}`) : wo ? (gan ? `no se presentó ante ${rival}` : 'no se presentaron') : `perdió con ${rival}`;
-        ultimo.set(yo, { orden, txt });
+        ultimo.set(yo, { orden, txt: `${txt} - ${suma < 0 ? '−' : '+'}${Math.abs(suma)}` });
       }
     });
-    const lunesRows = sortRows(rows.map(r => { const c = cambio.get(r.jugador); return { ...r, pts: r.pts - c.pts, pg: r.pg - c.pg, pp: r.pp - c.pp, np: r.np - c.np }; }), desempate(m, temporada, key, lunes));
-    const antes = new Map(lunesRows.map((r, i) => [r.jugador, i + 1]));
-    const out = new Map();
-    rows.forEach((r, i) => { const c = cambio.get(r.jugador); out.set(r.jugador, { dPts: c.pts, dPos: antes.get(r.jugador) - (i + 1), partidos: c.partidos, ultimo: ultimo.get(r.jugador)?.txt || '' }); });
-    return out;
+    return new Map([...ultimo].map(([jugador, u]) => [jugador, u.txt]));
   }
